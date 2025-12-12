@@ -1,0 +1,200 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Habit Tracker — Professional</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles-habit.css" />
+  <script src="shared.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <div class="h1">Habit Tracker</div>
+        <div class="small">Per-month habits — modern view</div>
+      </div>
+
+      <div class="topbar">
+        <a href="index.html" class="pill">Dashboard</a>
+        <a href="study.html" class="pill">Study</a>
+        <a href="syllabus.html" class="pill">Syllabus</a>
+        <input id="monthPicker" type="month" class="input" />
+      </div>
+    </div>
+
+    <div style="margin-top:16px" class="grid-2">
+      <div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="label">Habits</div>
+              <div class="small-muted">Add habits; toggle daily completion</div>
+            </div>
+
+            <div class="actions">
+              <input id="newHabit" class="input" placeholder="Add habit (e.g., Wake up 5 AM)" />
+              <button id="addBtn" class="btn">Add</button>
+              <button id="clearBtn" class="btn ghost">Clear Marks</button>
+              <button id="resetBtn" class="btn ghost">Reset</button>
+            </div>
+          </div>
+
+          <div class="table-scroll" style="margin-top:14px">
+            <table class="table" id="habitTable">
+              <thead id="habitHead"></thead>
+              <tbody id="habitBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap">
+          <div class="card" style="flex:1;min-width:260px">
+            <div class="label">Completion by habit</div>
+            <canvas id="habitBar" height="120"></canvas>
+          </div>
+
+          <div class="card" style="width:300px">
+            <div class="label">Checked vs Unchecked</div>
+            <canvas id="habitPie" height="120"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card card-sm">
+          <div class="label">Quick Stats</div>
+          <div style="display:flex;gap:12px;margin-top:10px">
+            <div class="stat"><div class="num" id="totalHabits">0</div><div class="muted small-muted">Habits</div></div>
+            <div class="stat"><div class="num" id="totalChecked">0</div><div class="muted small-muted">Total Checked</div></div>
+            <div class="stat"><div class="num" id="avgPerDay">0</div><div class="muted small-muted">Avg/day</div></div>
+          </div>
+        </div>
+
+        <div class="card card-sm" style="margin-top:12px">
+          <div class="label">Actions</div>
+          <div style="margin-top:8px" class="actions">
+            <button id="addSample" class="btn ghost">Add Sample</button>
+            <button id="resetAllBtn" class="btn ghost">Reset All</button>
+          </div>
+        </div>
+
+        <div class="card card-sm" style="margin-top:12px">
+          <div class="label">Notes</div>
+          <div class="small-muted">Data is saved locally in browser. Use Dashboard for overview.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* Habit page logic — keeps same behavior, updated selectors for new layout */
+const monthPicker = document.getElementById('monthPicker');
+const newHabit = document.getElementById('newHabit');
+const addBtn = document.getElementById('addBtn');
+const clearBtn = document.getElementById('clearBtn');
+const resetBtn = document.getElementById('resetBtn');
+const habitHead = document.getElementById('habitHead');
+const habitBody = document.getElementById('habitBody');
+
+const totalHabitsEl = document.getElementById('totalHabits');
+const totalCheckedEl = document.getElementById('totalChecked');
+const avgPerDayEl = document.getElementById('avgPerDay');
+
+const addSample = document.getElementById('addSample');
+const resetAllBtn = document.getElementById('resetAllBtn');
+
+/* charts */
+const hbCtx = document.getElementById('habitBar').getContext('2d');
+const hpCtx = document.getElementById('habitPie').getContext('2d');
+let habitBar=null, habitPie=null;
+habitBar = new Chart(hbCtx, { type:'bar', data:{labels:[], datasets:[{label:'%', data:[]}]}, options:{scales:{y:{beginAtZero:true,max:100}}} });
+habitPie = new Chart(hpCtx, { type:'pie', data:{labels:['Checked','Unchecked'], datasets:[{data:[0,0]}]} });
+
+const now = new Date();
+monthPicker.value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+ensureMonth(monthPicker.value);
+
+function render(){
+  const key = monthPicker.value;
+  const state = ensureMonth(key);
+
+  // header table
+  habitHead.innerHTML = '';
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<th>#</th><th style="text-align:left">Habit</th>`;
+  for(let d=1; d<=state.days; d++){ const th=document.createElement('th'); th.textContent = d; tr.appendChild(th); }
+  tr.innerHTML += `<th>Checked</th><th>%</th><th></th>`;
+  habitHead.appendChild(tr);
+
+  // body
+  habitBody.innerHTML = '';
+  state.habits.forEach((h,i) => {
+    const row = document.createElement('tr');
+    const tdIdx = document.createElement('td'); tdIdx.textContent = i+1;
+    const tdName = document.createElement('td'); tdName.style.textAlign='left'; tdName.textContent = h.name;
+    row.appendChild(tdIdx); row.appendChild(tdName);
+
+    for(let d=0; d<state.days; d++){
+      const td = document.createElement('td');
+      const c = document.createElement('div'); c.className = 'cell' + (h.checked[d] ? ' on' : '');
+      c.textContent = h.checked[d] ? '✔' : '';
+      c.addEventListener('click', ()=> { h.checked[d] = !h.checked[d]; const db = loadDB(); db.months[key] = state; saveDB(db); render(); updateCharts(state); });
+      td.appendChild(c); row.appendChild(td);
+    }
+
+    const checked = (h.checked||[]).slice(0,state.days).filter(Boolean).length;
+    const tdChecked = document.createElement('td'); tdChecked.textContent = checked;
+    const tdPct = document.createElement('td'); tdPct.textContent = state.days? Math.round((checked/state.days)*100) + '%' : '0%';
+    const tdAct = document.createElement('td');
+    const rem = document.createElement('button'); rem.textContent='Remove'; rem.className='btn ghost'; rem.style.border='none'; rem.style.background='transparent'; rem.style.color='var(--danger)';
+    rem.addEventListener('click', ()=> { if(!confirm('Remove habit?')) return; state.habits.splice(i,1); const db = loadDB(); db.months[key]=state; saveDB(db); render(); updateCharts(state); });
+    tdAct.appendChild(rem);
+
+    row.appendChild(tdChecked); row.appendChild(tdPct); row.appendChild(tdAct);
+    habitBody.appendChild(row);
+  });
+
+  totalHabitsEl.textContent = state.habits.length;
+  let totalChecked = 0;
+  state.habits.forEach(h => totalChecked += (h.checked||[]).slice(0,state.days).filter(Boolean).length);
+  totalCheckedEl.textContent = totalChecked;
+  avgPerDayEl.textContent = state.days ? Math.round(totalChecked / state.days) : 0;
+
+  updateCharts(state);
+}
+
+function updateCharts(state){
+  const labels = state.habits.map(h => h.name.length>16? h.name.slice(0,13)+'...' : h.name);
+  const percents = state.habits.map(h => {
+    const c = (h.checked||[]).slice(0,state.days).filter(Boolean).length;
+    return state.days? Math.round((c/state.days)*100) : 0;
+  });
+  habitBar.data.labels = labels; habitBar.data.datasets[0].data = percents; habitBar.update();
+
+  let totalChecked = 0;
+  state.habits.forEach(h => totalChecked += (h.checked||[]).slice(0,state.days).filter(Boolean).length);
+  const totalSlots = state.habits.length * state.days;
+  habitPie.data.datasets[0].data = [totalChecked, Math.max(0,totalSlots - totalChecked)]; habitPie.update();
+}
+
+monthPicker.addEventListener('change', ()=> { ensureMonth(monthPicker.value); render(); });
+addBtn.addEventListener('click', ()=> { if(!newHabit.value.trim()) return; const key=monthPicker.value; const state=ensureMonth(key); state.habits.push({ name:newHabit.value.trim(), checked:Array(state.days).fill(false) }); const db=loadDB(); db.months[key]=state; saveDB(db); newHabit.value=''; render(); });
+clearBtn.addEventListener('click', ()=> { if(!confirm('Clear marks for this month?')) return; const key=monthPicker.value; const state=ensureMonth(key); state.habits.forEach(h=>h.checked=Array(state.days).fill(false)); const db=loadDB(); db.months[key]=state; saveDB(db); render(); });
+resetBtn.addEventListener('click', ()=> { if(!confirm('Reset to defaults?')) return; const key=monthPicker.value; const days = daysInMonthKey(key); const state = { month:key, days, habits: defaultHabits.map(h=>({ name:h, checked:Array(days).fill(false)})) }; const db=loadDB(); db.months[key]=state; saveDB(db); render(); });
+
+addSample.addEventListener('click', ()=> {
+  const db = loadDB(); const key = monthPicker.value; const days = daysInMonthKey(key);
+  db.months[key] = { month:key, days, habits: defaultHabits.slice(0,8).map(h=>({ name:h, checked:Array(days).fill(false)})) };
+  for(let i=0;i<3;i++){ for(let d=0; d<days; d+=2) db.months[key].habits[i].checked[d]=true; }
+  saveDB(db); render();
+});
+resetAllBtn.addEventListener('click', ()=> { if(!confirm('Reset everything?')) return; localStorage.removeItem(DB_KEY); location.reload(); });
+
+/* init */
+render();
+</script>
+</body>
+</html>

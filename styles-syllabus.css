@@ -1,0 +1,391 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Syllabus Completion — Professional</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Optional small override — add if you want extra polish -->
+  <link rel="stylesheet" href="styles-syllabus.css" />
+  <script src="shared.js"></script>
+  <style>
+    /* minimal in-file tweaks to ensure good spacing even if override not added */
+    .container{max-width:1180px;margin:26px auto;padding:18px}
+    .header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .h1{font-size:20px;margin:0;font-weight:700}
+    .small{font-size:13px;color:#6b7280}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,0.8);border:1px solid rgba(16,24,40,0.04);font-weight:600;text-decoration:none;color:#0f172a}
+    .lecture-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:#fbfdff;border:1px solid rgba(15,23,42,0.03)}
+    .course-card{background:#fff;padding:14px;border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,0.06);border:1px solid rgba(15,23,42,0.04);margin-bottom:12px}
+    .input{padding:10px;border-radius:10px;border:1px solid #e6eefb;background:#f8fbff;width:100%}
+    .btn{padding:9px 14px;border-radius:10px;border:0;background:linear-gradient(90deg,#2563eb,#06b6d4);color:white;font-weight:700;cursor:pointer}
+    .btn.ghost{background:transparent;border:1px solid rgba(16,24,40,0.06);color:#334155}
+    .export-btn{background:linear-gradient(90deg,#10b981,#06b6d4);color:#fff;padding:8px 10px;border-radius:8px;border:0;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <div class="header">
+      <div>
+        <div class="h1">Syllabus & Completion</div>
+        <div class="small">Track lectures completed, add notes per lecture, and monitor progress</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <a href="index.html" class="pill">Dashboard</a>
+        <a href="study.html" class="pill">Study</a>
+        <a href="habit.html" class="pill">Habits</a>
+      </div>
+    </div>
+
+    <div style="margin-top:18px;display:grid;grid-template-columns:300px 1fr;gap:18px">
+      <!-- LEFT: Add Course / Courses list -->
+      <div>
+        <div class="course-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div style="font-weight:700;font-size:16px">Add Course</div>
+              <div class="small" style="margin-top:6px">Enter course name and # of lectures</div>
+            </div>
+            <div style="font-size:12px;color:#6b7280">Local only</div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
+            <input id="courseName" class="input" placeholder="Course name e.g., Biology NCERT" />
+            <input id="courseLectCount" class="input" placeholder="Number of lectures (e.g., 10)" type="number" min="1" />
+            <input id="coursePrefix" class="input" placeholder="Optional prefix for lectures (e.g., Ch 1 - )" />
+            <div style="display:flex;gap:8px;margin-top:6px">
+              <button id="createCourseBtn" class="btn">Create Course</button>
+              <button id="importCSVBtn" class="btn ghost">Import (CSV)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="course-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-weight:700">Courses</div>
+            <div class="small" id="courseCount">0</div>
+          </div>
+
+          <div id="coursesList" style="margin-top:12px;display:grid;gap:8px"></div>
+        </div>
+
+        <div class="course-card">
+          <div style="font-weight:700">Quick Stats</div>
+          <div style="display:flex;gap:12px;margin-top:10px">
+            <div style="flex:1">
+              <div class="small">Total courses</div>
+              <div style="font-weight:700;font-size:18px" id="statCourses">0</div>
+            </div>
+            <div style="flex:1">
+              <div class="small">Total lectures</div>
+              <div style="font-weight:700;font-size:18px" id="statLectures">0</div>
+            </div>
+            <div style="flex:1">
+              <div class="small">Overall %</div>
+              <div style="font-weight:700;font-size:18px" id="statOverallPct">0%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Course panel / lecture details -->
+      <div>
+        <div id="coursePanel" class="course-card" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div style="font-weight:700;font-size:16px" id="panelCourseName">Course name</div>
+              <div class="small" id="panelMeta">0 lectures • 0 complete</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <div style="min-width:240px">
+                <input id="lectureAddInput" class="input" placeholder="Add lecture title (press Enter to add)" />
+              </div>
+              <button id="exportCourseBtn" class="export-btn">Export CSV</button>
+              <button id="closePanelBtn" class="btn ghost">Close</button>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;align-items:center;gap:12px">
+            <div style="flex:1">
+              <div class="small">Progress</div>
+              <div class="progress" style="margin-top:8px"><div id="courseProgressBar" class="pbar" style="width:0%"></div></div>
+              <div class="small" id="courseProgressText" style="margin-top:6px">0 / 0 lectures • 0%</div>
+            </div>
+            <div style="width:220px">
+              <div class="small">Filter</div>
+              <div style="display:flex;gap:8px;margin-top:6px">
+                <select id="lectureFilter" class="input" style="width:100%">
+                  <option value="all">All lectures</option>
+                  <option value="incomplete">Only incomplete</option>
+                  <option value="complete">Only complete</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="lectureList" style="margin-top:12px;max-height:520px;overflow:auto;display:grid;gap:8px"></div>
+        </div>
+
+        <div class="course-card" style="margin-top:12px">
+          <div style="font-weight:700">How to use</div>
+          <div class="small" style="margin-top:8px;line-height:1.45">
+            • Create a course and set number of lectures — the system will create numbered lecture items which you can rename. <br>
+            • Click a lecture checkbox to mark complete. Add a short note for each lecture (e.g., "watched 30m", "need revision"). <br>
+            • Use "Only incomplete" filter to focus on remaining lectures. <br>
+            • Export CSV to keep an external backup.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* Syllabus page logic — uses shared.js helpers (db.syllabus)
+DB shape:
+ db.syllabus = {
+   courseId: { name, lectures: [ { title, note, done } ], createdAt }
+ }
+*/
+
+const createCourseBtn = document.getElementById('createCourseBtn');
+const courseNameInput = document.getElementById('courseName');
+const courseLectCount = document.getElementById('courseLectCount');
+const coursePrefix = document.getElementById('coursePrefix');
+
+const coursesList = document.getElementById('coursesList');
+const courseCountEl = document.getElementById('courseCount');
+
+const coursePanel = document.getElementById('coursePanel');
+const panelCourseName = document.getElementById('panelCourseName');
+const panelMeta = document.getElementById('panelMeta');
+const lectureAddInput = document.getElementById('lectureAddInput');
+const lectureList = document.getElementById('lectureList');
+const courseProgressBar = document.getElementById('courseProgressBar');
+const courseProgressText = document.getElementById('courseProgressText');
+const lectureFilter = document.getElementById('lectureFilter');
+const exportCourseBtn = document.getElementById('exportCourseBtn');
+const closePanelBtn = document.getElementById('closePanelBtn');
+const importCSVBtn = document.getElementById('importCSVBtn');
+
+let selectedCourseId = null;
+
+/* init */
+(function init(){
+  const db = loadDB();
+  if(!db.syllabus) db.syllabus = {};
+  saveDB(db);
+  renderCourses();
+  renderStats();
+})();
+
+function renderCourses(){
+  const db = loadDB();
+  const items = db.syllabus || {};
+  coursesList.innerHTML = '';
+  const keys = Object.keys(items).sort((a,b)=> items[b].createdAt - items[a].createdAt);
+  courseCountEl.textContent = keys.length;
+  if(!keys.length){ coursesList.innerHTML = '<div class="small">No courses yet — add one to begin tracking.</div>'; return; }
+  keys.forEach(id => {
+    const c = items[id];
+    const total = c.lectures.length;
+    const done = c.lectures.filter(l => l.done).length;
+    const pct = total ? Math.round((done/total)*100) : 0;
+    const div = document.createElement('div');
+    div.className = 'lecture-item';
+    div.innerHTML = `<div style="display:flex;flex-direction:column">
+      <div style="font-weight:700">${c.name}</div>
+      <div class="small" style="margin-top:4px;color:#6b7280">${done} / ${total} lectures • ${pct}%</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+      <button class="btn" data-id="${id}" data-action="open">Open</button>
+      <button class="btn ghost" data-id="${id}" data-action="delete">Delete</button>
+    </div>`;
+    coursesList.appendChild(div);
+  });
+
+  // attach listeners
+  coursesList.querySelectorAll('button').forEach(btn=>{
+    const id = btn.dataset.id; const action = btn.dataset.action;
+    btn.addEventListener('click', ()=>{
+      if(action === 'open') openCourse(id);
+      else if(action === 'delete'){
+        if(!confirm('Delete course and its lectures?')) return;
+        const db2 = loadDB(); delete db2.syllabus[id]; saveDB(db2); if(selectedCourseId===id){ closePanel(); } renderCourses(); renderStats();
+      }
+    });
+  });
+}
+
+/* Create course */
+createCourseBtn.addEventListener('click', ()=>{
+  const name = courseNameInput.value.trim();
+  const count = parseInt(courseLectCount.value||0,10);
+  const prefix = coursePrefix.value.trim();
+  if(!name || count <= 0) return alert('Enter course name and number of lectures');
+  const id = 'course_' + Date.now();
+  const lectures = [];
+  for(let i=1;i<=count;i++){
+    const title = prefix ? `${prefix}${i}` : `Lecture ${i}`;
+    lectures.push({ title, note:'', done:false });
+  }
+  const db = loadDB();
+  db.syllabus = db.syllabus || {};
+  db.syllabus[id] = { name, lectures, createdAt: Date.now() };
+  saveDB(db);
+  courseNameInput.value=''; courseLectCount.value=''; coursePrefix.value='';
+  renderCourses(); renderStats();
+  openCourse(id);
+});
+
+/* Open course panel */
+function openCourse(id){
+  const db = loadDB();
+  const c = db.syllabus[id];
+  if(!c) return alert('Course not found');
+  selectedCourseId = id;
+  panelCourseName.textContent = c.name;
+  updatePanelMeta();
+  coursePanel.style.display = 'block';
+  lectureAddInput.value = '';
+  lectureFilter.value = 'all';
+  renderLectureList();
+}
+
+/* Close panel */
+closePanelBtn.addEventListener('click', ()=> { closePanel(); });
+function closePanel(){ selectedCourseId = null; coursePanel.style.display = 'none'; lectureList.innerHTML = ''; }
+
+/* Update meta/progress */
+function updatePanelMeta(){
+  if(!selectedCourseId) return;
+  const db = loadDB(); const c = db.syllabus[selectedCourseId];
+  const total = c.lectures.length; const done = c.lectures.filter(l=>l.done).length; const pct = total ? Math.round((done/total)*100) : 0;
+  panelMeta.textContent = `${total} lectures • ${done} complete`;
+  courseProgressBar.style.width = pct + '%';
+  courseProgressText.textContent = `${done} / ${total} • ${pct}%`;
+  renderStats();
+}
+
+/* Render lecture list with filter */
+function renderLectureList(){
+  if(!selectedCourseId) return;
+  const db = loadDB(); const c = db.syllabus[selectedCourseId];
+  const filter = lectureFilter.value; lectureList.innerHTML = '';
+  const list = c.lectures.map((L, idx) => ({...L, idx}));
+  let filtered = list;
+  if(filter === 'complete') filtered = list.filter(l=>l.done);
+  else if(filter === 'incomplete') filtered = list.filter(l=>!l.done);
+  if(filtered.length === 0){ lectureList.innerHTML = '<div class="small">No lectures to show for this filter.</div>'; return; }
+  filtered.forEach(item=>{
+    const el = document.createElement('div');
+    el.className = 'lecture-item';
+    el.innerHTML = `<div style="display:flex;align-items:center;gap:10px">
+      <input type="checkbox" data-idx="${item.idx}" ${item.done? 'checked':''} />
+      <div style="display:flex;flex-direction:column">
+        <div style="font-weight:600">${item.title}</div>
+        <div class="small" style="color:#6b7280;margin-top:4px">${item.note || 'No note'}</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+      <button class="btn ghost" data-idx="${item.idx}" data-action="edit">Note</button>
+      <button class="btn" data-idx="${item.idx}" data-action="rename">Rename</button>
+    </div>`;
+    lectureList.appendChild(el);
+  });
+
+  // attach checkbox listeners & action buttons
+  lectureList.querySelectorAll('input[type="checkbox"]').forEach(chk=>{
+    chk.addEventListener('change', (ev)=>{
+      const idx = Number(ev.target.dataset.idx);
+      const db2 = loadDB(); db2.syllabus[selectedCourseId].lectures[idx].done = ev.target.checked; saveDB(db2); updatePanelMeta();
+      renderLectureList(); // re-render to respect filters
+    });
+  });
+  lectureList.querySelectorAll('button').forEach(btn=>{
+    const action = btn.dataset.action; const idx = Number(btn.dataset.idx);
+    btn.addEventListener('click', ()=>{
+      if(action === 'edit'){
+        const db2 = loadDB(); const L = db2.syllabus[selectedCourseId].lectures[idx];
+        const note = prompt('Add / edit note for lecture:', L.note || '');
+        if(note !== null){ L.note = note; saveDB(db2); renderLectureList(); updatePanelMeta(); }
+      } else if(action === 'rename'){
+        const db2 = loadDB(); const L = db2.syllabus[selectedCourseId].lectures[idx];
+        const title = prompt('Rename lecture:', L.title || '');
+        if(title !== null && title.trim() !== ''){ L.title = title.trim(); saveDB(db2); renderLectureList(); updatePanelMeta(); }
+      }
+    });
+  });
+}
+
+/* Add lecture by title (from input) */
+lectureAddInput.addEventListener('keypress', (e)=>{
+  if(e.key === 'Enter'){
+    const t = lectureAddInput.value.trim();
+    if(!t || !selectedCourseId) return;
+    const db = loadDB(); db.syllabus[selectedCourseId].lectures.unshift({ title: t, note:'', done:false }); saveDB(db);
+    lectureAddInput.value=''; updatePanelMeta(); renderLectureList();
+  }
+});
+
+/* Filter change */
+lectureFilter.addEventListener('change', renderLectureList);
+
+/* Export CSV for current course */
+exportCourseBtn.addEventListener('click', ()=>{
+  if(!selectedCourseId) return alert('Open a course first');
+  const db = loadDB(); const c = db.syllabus[selectedCourseId];
+  let csv = 'Lecture Index,Title,Done,Note\n';
+  c.lectures.forEach((L,i)=>{
+    const line = [i+1, `"${(L.title||'').replace(/"/g,'""')}"`, L.done ? '1' : '0', `"${(L.note||'').replace(/"/g,'""')}"`].join(',');
+    csv += line + '\n';
+  });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `${c.name.replace(/\s+/g,'_')}_syllabus.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+});
+
+/* Add many lectures quickly: simple CSV import */
+importCSVBtn.addEventListener('click', ()=>{
+  const f = document.createElement('input'); f.type='file'; f.accept='.csv,text/csv'; f.onchange = (ev)=>{
+    const file = ev.target.files[0]; if(!file) return;
+    const r = new FileReader(); r.onload = e => {
+      const text = e.target.result;
+      // simplest parse: assume each line is a lecture title
+      const lines = text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+      if(lines.length === 0) return alert('CSV empty or invalid');
+      const name = prompt('Course name for imported lectures?','Imported Course');
+      if(!name) return;
+      const id = 'course_' + Date.now();
+      const lectures = lines.map(l => ({ title: l, note:'', done:false }));
+      const db = loadDB(); db.syllabus = db.syllabus || {}; db.syllabus[id] = { name, lectures, createdAt: Date.now() }; saveDB(db);
+      renderCourses(); openCourse(id);
+    };
+    r.readAsText(file);
+  };
+  f.click();
+});
+
+/* Render overall stats */
+function renderStats(){
+  const db = loadDB(); const items = db.syllabus || {};
+  let totalCourses = 0, totalLectures = 0, totalDone = 0;
+  Object.keys(items).forEach(id => {
+    totalCourses++;
+    const c = items[id];
+    totalLectures += c.lectures.length;
+    totalDone += c.lectures.filter(l=>l.done).length;
+  });
+  document.getElementById('statCourses').textContent = totalCourses;
+  document.getElementById('statLectures').textContent = totalLectures;
+  const overallPct = totalLectures ? Math.round((totalDone/totalLectures)*100) : 0;
+  document.getElementById('statOverallPct').textContent = overallPct + '%';
+}
+
+/* initial render */
+renderCourses();
+renderStats();
+
+</script>
+</body>
+</html>

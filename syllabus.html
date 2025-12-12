@@ -1,0 +1,465 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Syllabus — Subjects · Chapters · Lectures · MCQ Practice</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="shared.js"></script>
+  <style>
+    /* Minimal internal styles so page looks good with your existing theme */
+    .container{max-width:1180px;margin:26px auto;padding:18px}
+    .header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .h1{font-size:20px;margin:0;font-weight:700}
+    .small{font-size:13px;color:#6b7280}
+    .grid{display:grid;grid-template-columns:320px 1fr;gap:18px;margin-top:16px}
+    .card{background:#fff;padding:14px;border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,0.06);border:1px solid rgba(15,23,42,0.03)}
+    .input{width:100%;padding:10px;border-radius:10px;border:1px solid #e6eefb;background:#f8fbff}
+    .btn{padding:9px 14px;border-radius:10px;border:0;background:linear-gradient(90deg,#2563eb,#06b6d4);color:white;font-weight:700;cursor:pointer}
+    .btn.ghost{background:transparent;border:1px solid rgba(16,24,40,0.06);color:#334155}
+    .lecture-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:#fbfdff;border:1px solid rgba(15,23,42,0.03)}
+    .muted{color:#6b7280;font-size:13px}
+    .small-muted{font-size:13px;color:#6b7280}
+    .flex{display:flex;gap:10px;align-items:center}
+    .row{display:flex;gap:10px}
+    .right{margin-left:auto}
+    .mcq-block{display:flex;gap:8px;align-items:center}
+    .percent-badge{background:linear-gradient(90deg,#e6f7ff,#fff);padding:6px 8px;border-radius:10px;font-weight:700}
+    @media(max-width:900px){ .grid{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <div class="h1">Syllabus — Subjects & Chapters</div>
+        <div class="small">Add subjects → add chapters (lectures) → mark lecture complete → track MCQ practice</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <a href="index.html" class="pill">Dashboard</a>
+        <a href="study.html" class="pill">Study</a>
+        <a href="habit.html" class="pill">Habits</a>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- LEFT: Add Subject + Subjects list -->
+      <div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><strong>Add Subject</strong><div class="muted">e.g., Biology, Physics</div></div>
+            <div class="muted small-muted">Local only</div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
+            <input id="subjectName" class="input" placeholder="Subject name (e.g., Biology)" />
+            <button id="addSubjectBtn" class="btn">Add Subject</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><strong>Subjects</strong></div>
+            <div class="muted small-muted" id="subjectCount">0</div>
+          </div>
+
+          <div id="subjectsList" style="margin-top:12px;display:grid;gap:8px"></div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div><strong>Quick Overview</strong></div>
+          <div style="display:flex;gap:12px;margin-top:12px">
+            <div style="flex:1">
+              <div class="muted">Total subjects</div><div id="statSubjects" style="font-weight:700">0</div>
+            </div>
+            <div style="flex:1">
+              <div class="muted">Total chapters</div><div id="statChapters" style="font-weight:700">0</div>
+            </div>
+            <div style="flex:1">
+              <div class="muted">Overall %</div><div id="statOverall" style="font-weight:700">0%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Subject panel (chapters & lecture creation & MCQ) -->
+      <div>
+        <div id="subjectPanel" class="card" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div style="font-weight:700;font-size:18px" id="panelSubjectName">Subject</div>
+              <div class="muted" id="panelMeta">0 chapters • combined %</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="muted small-muted">Combined progress</div>
+              <div class="percent-badge" id="panelCombinedPct">0%</div>
+            </div>
+          </div>
+
+          <hr style="margin:12px 0;border:none;border-top:1px solid rgba(15,23,42,0.04)">
+
+          <!-- Add chapter -->
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+            <input id="chapterName" class="input" placeholder="Chapter name (e.g., Cell: Unit of Life)" />
+            <input id="chapterLectures" class="input" placeholder="No. of lectures (e.g., 8)" type="number" min="1" style="width:140px" />
+            <button id="addChapterBtn" class="btn">Add Chapter</button>
+          </div>
+
+          <!-- Chapters list -->
+          <div id="chaptersList" style="display:grid;gap:8px;max-height:420px;overflow:auto"></div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div><strong>How it works</strong></div>
+          <div class="muted" style="margin-top:8px">
+            1) Add a Subject → 2) Add Chapters with number of lectures → 3) For each chapter, mark lectures done using checkboxes. <br>
+            4) If you practice MCQs for a chapter, enable "Practice MCQs" and enter totals (attempted & correct) to calculate MCQ accuracy. <br>
+            5) Combined % per chapter = average(lecture completion %, MCQ accuracy%) when MCQ enabled, otherwise equals lecture %.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* New syllabus logic implementing:
+ - Subjects -> Chapters -> Lectures (checkboxes)
+ - Per-chapter "Practice MCQs?" toggle with total & correct numbers
+ - Chapter % = lecture% ; MCQ% if enabled ; Combined% = lecture% or average(lecture%, MCQ%)
+ - DB: db.syllabusSubjects = { subjectId: { name, chapters: [ { title, lectures: [{done, title}], practice: { enabled, total, correct } } ], createdAt } }
+*/
+const DB_KEY_LOCAL = 'HT_DB_v1'; // same DB key used in shared.js; we'll piggyback on it
+function loadDBLocal(){ try{ return JSON.parse(localStorage.getItem(DB_KEY_LOCAL)) || {}; }catch(e){ return {}; } }
+function saveDBLocal(db){ localStorage.setItem(DB_KEY_LOCAL, JSON.stringify(db)); }
+
+/* We'll store subjects inside db.syllabusSubjects */
+(function initDB(){
+  const db = loadDBLocal();
+  if(!db.syllabusSubjects) db.syllabusSubjects = {};
+  saveDBLocal(db);
+})();
+
+/* Elements */
+const subjectName = document.getElementById('subjectName');
+const addSubjectBtn = document.getElementById('addSubjectBtn');
+const subjectsList = document.getElementById('subjectsList');
+const subjectCount = document.getElementById('subjectCount');
+
+const subjectPanel = document.getElementById('subjectPanel');
+const panelSubjectName = document.getElementById('panelSubjectName');
+const panelMeta = document.getElementById('panelMeta');
+const panelCombinedPct = document.getElementById('panelCombinedPct');
+
+const chapterName = document.getElementById('chapterName');
+const chapterLectures = document.getElementById('chapterLectures');
+const addChapterBtn = document.getElementById('addChapterBtn');
+const chaptersList = document.getElementById('chaptersList');
+
+const statSubjects = document.getElementById('statSubjects');
+const statChapters = document.getElementById('statChapters');
+const statOverall = document.getElementById('statOverall');
+
+let selectedSubjectId = null;
+
+/* Helpers */
+function getDB(){ return loadDBLocal(); }
+function saveDB(db){ saveDBLocal(db); }
+
+/* Add subject */
+addSubjectBtn.addEventListener('click', ()=>{
+  const name = subjectName.value.trim();
+  if(!name) return alert('Enter subject name');
+  const id = 'sub_' + Date.now();
+  const db = getDB();
+  db.syllabusSubjects[id] = { name, chapters: [], createdAt: Date.now() };
+  saveDB(db);
+  subjectName.value = '';
+  renderSubjects();
+  openSubject(id);
+});
+
+/* Render subjects list */
+function renderSubjects(){
+  const db = getDB();
+  const subs = db.syllabusSubjects || {};
+  subjectsList.innerHTML = '';
+  const keys = Object.keys(subs).sort((a,b)=> subs[b].createdAt - subs[a].createdAt);
+  subjectCount.textContent = keys.length;
+  if(keys.length === 0){ subjectsList.innerHTML = '<div class="muted">No subjects yet. Add one to begin.</div>'; renderStats(); return; }
+  keys.forEach(id=>{
+    const s = subs[id];
+    // compute average combined for subject
+    const agg = aggregateSubject(id);
+    const combinedText = agg.combinedCount ? Math.round(agg.combinedPct) + '%' : '0%';
+    const div = document.createElement('div');
+    div.className = 'lecture-item';
+    div.style.display='flex'; div.style.justifyContent='space-between'; div.style.alignItems='center';
+    div.innerHTML = `<div style="display:flex;flex-direction:column">
+      <div style="font-weight:700">${s.name}</div>
+      <div class="muted" style="margin-top:6px">${s.chapters.length} chapters • ${combinedText}</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn" data-id="${id}" data-act="open">Open</button>
+      <button class="btn ghost" data-id="${id}" data-act="delete">Delete</button>
+    </div>`;
+    subjectsList.appendChild(div);
+  });
+
+  // listeners
+  subjectsList.querySelectorAll('button').forEach(btn=>{
+    const id = btn.dataset.id, act = btn.dataset.act;
+    btn.addEventListener('click', ()=>{
+      if(act === 'open') openSubject(id);
+      else if(act === 'delete'){
+        if(!confirm('Delete subject and all chapters?')) return;
+        const db = getDB(); delete db.syllabusSubjects[id]; saveDB(db); renderSubjects(); renderStats();
+        if(selectedSubjectId === id) closePanel();
+      }
+    });
+  });
+
+  renderStats();
+}
+
+/* Aggregate subject: compute chapters, lecture completion, MCQ accuracy, combined average */
+function aggregateSubject(subjectId){
+  const db = getDB(); const s = db.syllabusSubjects[subjectId];
+  if(!s) return { chapters:0, lectures:0, lecturesDone:0, mcqTotal:0, mcqCorrect:0, combinedPct:0, combinedCount:0 };
+  let lectures=0, lecturesDone=0, mcqTotal=0, mcqCorrect=0, combinedPctSum=0, combinedCount=0;
+  s.chapters.forEach(ch=>{
+    const totalL = ch.lectures.length || 0;
+    const doneL = (ch.lectures || []).filter(l=>l.done).length;
+    const lecturePct = totalL ? (doneL/totalL)*100 : 0;
+    let mcqPct = null;
+    if(ch.practice && ch.practice.enabled && (ch.practice.total||0) > 0){
+      mcqPct = Math.round(((ch.practice.correct||0) / (ch.practice.total||0)) * 100);
+    }
+    let combined = lecturePct;
+    if(mcqPct !== null){
+      combined = (lecturePct + mcqPct) / 2;
+      combinedCount += 1;
+    } else {
+      combinedCount += 1;
+    }
+    combinedPctSum += combined;
+    lectures += totalL;
+    lecturesDone += doneL;
+    mcqTotal += (ch.practice && ch.practice.total) ? Number(ch.practice.total) : 0;
+    mcqCorrect += (ch.practice && ch.practice.correct) ? Number(ch.practice.correct) : 0;
+  });
+  const combinedPct = combinedCount ? (combinedPctSum / combinedCount) : 0;
+  return { chapters: s.chapters.length, lectures, lecturesDone, mcqTotal, mcqCorrect, combinedPct, combinedCount };
+}
+
+/* Open subject panel */
+function openSubject(id){
+  const db = getDB(); const s = db.syllabusSubjects[id];
+  if(!s) return alert('Subject not found');
+  selectedSubjectId = id;
+  panelSubjectName.textContent = s.name;
+  subjectPanel.style.display = 'block';
+  renderChapters();
+  updatePanelMeta();
+}
+
+/* Close panel */
+function closePanel(){ selectedSubjectId = null; subjectPanel.style.display = 'none'; chaptersList.innerHTML = ''; }
+function updatePanelMeta(){
+  if(!selectedSubjectId) return;
+  const agg = aggregateSubject(selectedSubjectId);
+  panelMeta.textContent = `${agg.chapters} chapters • ${agg.lecturesDone} / ${agg.lectures} lectures done`;
+  panelCombinedPct.textContent = Math.round(agg.combinedPct) + '%';
+  renderStats();
+}
+
+/* Add chapter to selected subject */
+addChapterBtn.addEventListener('click', ()=>{
+  if(!selectedSubjectId) return alert('Open a subject first');
+  const title = chapterName.value.trim(); const n = parseInt(chapterLectures.value||0,10);
+  if(!title || n <= 0) return alert('Enter chapter name and number of lectures (>=1)');
+  const db = getDB();
+  const s = db.syllabusSubjects[selectedSubjectId];
+  const chapter = { title, lectures: [], practice: { enabled:false, total:0, correct:0 } };
+  for(let i=1;i<=n;i++){ chapter.lectures.push({ title: `Lecture ${i}`, done:false }); }
+  s.chapters.unshift(chapter);
+  saveDB(db);
+  chapterName.value=''; chapterLectures.value='';
+  renderChapters(); updatePanelMeta();
+});
+
+/* Render chapters list */
+function renderChapters(){
+  if(!selectedSubjectId) return;
+  const db = getDB(); const s = db.syllabusSubjects[selectedSubjectId];
+  chaptersList.innerHTML = '';
+  if(!s.chapters || s.chapters.length === 0){ chaptersList.innerHTML = '<div class="muted">No chapters yet. Add one.</div>'; return; }
+  s.chapters.forEach((ch, idx)=>{
+    const totalL = ch.lectures.length;
+    const doneL = (ch.lectures||[]).filter(l=>l.done).length;
+    const lecturePct = totalL? Math.round((doneL/totalL)*100):0;
+    const mcqEnabled = !!(ch.practice && ch.practice.enabled);
+    const mcqTotal = ch.practice && ch.practice.total ? ch.practice.total : 0;
+    const mcqCorrect = ch.practice && ch.practice.correct ? ch.practice.correct : 0;
+    const mcqPct = mcqTotal ? Math.round((mcqCorrect/mcqTotal)*100) : (mcqEnabled ? 0 : null);
+    const combined = mcqPct !== null ? Math.round((lecturePct + mcqPct)/2) : lecturePct;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'card';
+    wrapper.style.display='flex'; wrapper.style.flexDirection='column'; wrapper.style.gap='8px';
+
+    // header row with title and percents
+    const header = document.createElement('div');
+    header.style.display='flex'; header.style.alignItems='center'; header.style.justifyContent='space-between';
+    header.innerHTML = `<div style="font-weight:700">${ch.title}</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="small-muted">Lecture ${lecturePct}%</div>
+        <div class="small-muted">${ mcqPct===null ? '' : 'MCQ ' + mcqPct + '%'}</div>
+        <div class="percent-badge">${combined}%</div>
+      </div>`;
+    wrapper.appendChild(header);
+
+    // lectures checklist (show up to first 10 inline, with "show more" if many)
+    const lectDiv = document.createElement('div');
+    lectDiv.style.display='grid'; lectDiv.style.gridTemplateColumns='repeat(auto-fit,minmax(160px,1fr))'; lectDiv.style.gap='6px';
+    ch.lectures.forEach((L, li)=>{
+      const el = document.createElement('label');
+      el.style.display='flex'; el.style.alignItems='center'; el.style.gap='8px'; el.style.padding='6px'; el.style.borderRadius='8px'; el.style.background='#fff';
+      const chk = document.createElement('input'); chk.type='checkbox'; chk.checked = !!L.done;
+      chk.addEventListener('change', ()=> {
+        const db2 = getDB(); db2.syllabusSubjects[selectedSubjectId].chapters[idx].lectures[li].done = chk.checked; saveDB(db2);
+        renderChapters(); updatePanelMeta();
+      });
+      const title = document.createElement('div'); title.textContent = L.title; title.style.fontSize='14px';
+      el.appendChild(chk); el.appendChild(title);
+      lectDiv.appendChild(el);
+    });
+    wrapper.appendChild(lectDiv);
+
+    // practice MCQ controls
+    const practiceRow = document.createElement('div');
+    practiceRow.style.display='flex'; practiceRow.style.alignItems='center'; practiceRow.style.gap='8px';
+    practiceRow.innerHTML = `<div class="muted">Practice MCQs?</div>`;
+    const enableBtn = document.createElement('button');
+    enableBtn.className = 'btn ghost';
+    enableBtn.textContent = ch.practice && ch.practice.enabled ? 'Enabled' : 'Enable';
+    enableBtn.addEventListener('click', ()=>{
+      const db2 = getDB(); const target = db2.syllabusSubjects[selectedSubjectId].chapters[idx];
+      target.practice.enabled = !target.practice.enabled;
+      saveDB(db2); renderChapters(); updatePanelMeta();
+    });
+    practiceRow.appendChild(enableBtn);
+
+    if(ch.practice && ch.practice.enabled){
+      // show MCQ inputs inline
+      const totalIn = document.createElement('input'); totalIn.type='number'; totalIn.min=0; totalIn.placeholder='Total MCQ'; totalIn.className='input';
+      totalIn.style.width='140px'; totalIn.value = ch.practice.total || '';
+      totalIn.addEventListener('change', ()=> {
+        const v = parseInt(totalIn.value||0,10);
+        const db2 = getDB(); db2.syllabusSubjects[selectedSubjectId].chapters[idx].practice.total = v; saveDB(db2); renderChapters(); updatePanelMeta();
+      });
+      const corrIn = document.createElement('input'); corrIn.type='number'; corrIn.min=0; corrIn.placeholder='Correct MCQ'; corrIn.className='input';
+      corrIn.style.width='140px'; corrIn.value = ch.practice.correct || '';
+      corrIn.addEventListener('change', ()=> {
+        const v = parseInt(corrIn.value||0,10);
+        const db2 = getDB(); db2.syllabusSubjects[selectedSubjectId].chapters[idx].practice.correct = v; saveDB(db2); renderChapters(); updatePanelMeta();
+      });
+      practiceRow.appendChild(totalIn); practiceRow.appendChild(corrIn);
+    }
+
+    // actions: rename chapter, delete chapter
+    const actionsDiv = document.createElement('div');
+    actionsDiv.style.display='flex'; actionsDiv.style.gap='8px'; actionsDiv.style.marginTop='6px';
+    const renameBtn = document.createElement('button'); renameBtn.className='btn ghost'; renameBtn.textContent='Rename';
+    renameBtn.addEventListener('click', ()=> {
+      const newTitle = prompt('Rename chapter', ch.title);
+      if(newTitle !== null && newTitle.trim() !== ''){
+        const db2 = getDB(); db2.syllabusSubjects[selectedSubjectId].chapters[idx].title = newTitle.trim(); saveDB(db2); renderChapters(); updatePanelMeta();
+      }
+    });
+    const delBtn = document.createElement('button'); delBtn.className='btn ghost'; delBtn.textContent='Delete';
+    delBtn.addEventListener('click', ()=> {
+      if(!confirm('Delete this chapter?')) return;
+      const db2 = getDB(); db2.syllabusSubjects[selectedSubjectId].chapters.splice(idx,1); saveDB(db2); renderChapters(); updatePanelMeta();
+    });
+    actionsDiv.appendChild(renameBtn); actionsDiv.appendChild(delBtn);
+
+    wrapper.appendChild(practiceRow);
+    wrapper.appendChild(actionsDiv);
+
+    chaptersList.appendChild(wrapper);
+  });
+}
+
+/* Export subject to CSV (chapters + lectures + practice) */
+function exportSubjectCSV(id){
+  const db = getDB(); const s = db.syllabusSubjects[id];
+  if(!s) return alert('Subject not found');
+  let csv = 'Chapter Index,Chapter Title,Lecture Index,Lecture Title,Done,PracticeEnabled,PracticeTotal,PracticeCorrect\n';
+  s.chapters.forEach((ch, ci)=>{
+    ch.lectures.forEach((L, li)=>{
+      const pr = ch.practice || { enabled:false, total:0, correct:0 };
+      const row = [ci+1, `"${(ch.title||'').replace(/"/g,'""')}"`, li+1, `"${(L.title||'').replace(/"/g,'""')}"`, L.done ? '1':'0', pr.enabled? '1':'0', pr.total||0, pr.correct||0].join(',');
+      csv += row + '\n';
+    });
+  });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `${s.name.replace(/\s+/g,'_')}_syllabus.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+
+/* Add listener: when a subject is open, allow exporting */
+function attachExportListener(){
+  // We create a small floating export button? We'll attach export also in subjects list open button (quick)
+}
+
+/* Render overall statistics */
+function renderStats(){
+  const db = getDB(); const subs = db.syllabusSubjects || {};
+  let totalSubjects = 0, totalChapters = 0, totalLectures = 0, totalDone = 0;
+  let combinedSum = 0, combinedCount = 0;
+  Object.keys(subs).forEach(id=>{
+    totalSubjects++;
+    const s = subs[id];
+    totalChapters += s.chapters.length;
+    s.chapters.forEach(ch=>{
+      totalLectures += ch.lectures.length;
+      totalDone += (ch.lectures||[]).filter(l=>l.done).length;
+      const totalL = ch.lectures.length; const doneL = (ch.lectures||[]).filter(l=>l.done).length;
+      const lecturePct = totalL? (doneL/totalL)*100 : 0;
+      let mcqPct = null;
+      if(ch.practice && ch.practice.enabled && (ch.practice.total||0) > 0) mcqPct = Math.round((ch.practice.correct||0) / (ch.practice.total||0) * 100);
+      const combined = mcqPct !== null ? (lecturePct + mcqPct)/2 : lecturePct;
+      combinedSum += combined; combinedCount++;
+    });
+  });
+  const overallCombined = combinedCount ? Math.round(combinedSum / combinedCount) : 0;
+  statSubjects.textContent = totalSubjects;
+  statChapters.textContent = totalChapters;
+  statOverall.textContent = overallCombined + '%';
+}
+
+/* Utility: when opening subject, add an export button to header area (simple approach) */
+function ensurePanelExportBtn(){
+  // we add click handlers in subject list open button to also create a small "Export" in panel header area
+  // For simplicity, add a context menu button in panel header by modifying panelCombinedPct click
+  panelCombinedPct.addEventListener('click', ()=>{
+    if(!selectedSubjectId) return;
+    if(confirm('Export this subject as CSV?')) exportSubjectCSV(selectedSubjectId);
+  });
+}
+
+/* Init rendering */
+renderSubjects();
+renderStats();
+ensurePanelExportBtn();
+
+/* When a subject is opened, we want to allow export via panelCombinedPct or subject list open -> user can export */
+document.addEventListener('click', (e)=>{
+  // If user clicked a subject open button, attach export icon inside panel header (handled by ensurePanelExportBtn)
+});
+
+/* Optional: deep-linking when user clicks 'Open' - already handled by openSubject */
+
+</script>
+</body>
+</html>

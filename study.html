@@ -1,0 +1,307 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Study Tracker — Professional</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles-study.css" />
+  <script src="shared.js"></script>
+</head>
+
+<body>
+<div class="container">
+
+  <div class="study-wrapper">
+
+    <!-- ▓▓ LEFT SIDEBAR ▓▓ -->
+    <div class="sidebar">
+      <h3>Navigation</h3>
+      <a href="index.html">Dashboard</a>
+      <a href="habit.html">Habit Tracker</a>
+      <a href="syllabus.html">Syllabus Tracker</a>
+      <a href="study.html" style="background:#e0e7ff;color:#1e3a8a">Study Tracker</a>
+    </div>
+
+    <!-- ▓▓ RIGHT CONTENT ▓▓ -->
+    <div>
+
+      <!-- Large Header -->
+      <div class="header-large">
+        <h2>Study Tracker</h2>
+        <div class="small">Track chapter-wise study, MCQs, revision & lectures</div>
+      </div>
+
+      <!-- Add Chapter -->
+      <div class="card-modern">
+        <div class="card-title">Add Chapter</div>
+
+        <div class="input-row">
+          <input id="chapterCourse" placeholder="Course / Subject" />
+          <input id="chapterName" placeholder="Chapter name (e.g., Cell – Unit of Life)" />
+        </div>
+
+        <button class="action-btn" id="addChapterBtn">Add Chapter</button>
+      </div>
+
+      <!-- Chapters List -->
+      <div class="card-modern">
+        <div class="card-title">Your Chapters</div>
+
+        <div id="chaptersList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px"></div>
+      </div>
+
+      <!-- Chapter Entry Panel -->
+      <div id="chapterPanel" class="card-modern" style="display:none">
+        <div class="card-title" id="panelTitle">Chapter Name</div>
+        <div class="small" id="panelCourse" style="margin-bottom:10px"></div>
+
+        <!-- Activity Input -->
+        <div class="input-row">
+          <input type="date" id="entryDate" />
+          <select id="activityType">
+            <option>Watching Lec</option>
+            <option>Self Revision</option>
+            <option>NCERT Reading</option>
+            <option>Practice MCQs</option>
+          </select>
+          <select id="solvedMCQ">
+            <option value="no">Solved MCQ? No</option>
+            <option value="yes">Solved MCQ? Yes</option>
+          </select>
+        </div>
+
+        <!-- MCQ Section -->
+        <div id="mcqBlock" class="mini-card" style="display:none">
+          <div class="input-row">
+            <input id="totalMCQ" type="number" placeholder="Total MCQs" />
+            <input id="correctMCQ" type="number" placeholder="Correct MCQs" />
+          </div>
+          <div class="mcq-highlight" id="mcqPct">Accuracy: 0%</div>
+        </div>
+
+        <button class="action-btn" id="saveEntryBtn">Save Entry</button>
+        <button class="action-btn" style="background:#9ca3af" id="closePanelBtn">Close</button>
+
+        <table class="table-modern" id="chapterEntriesTable">
+          <thead>
+            <tr>
+              <th>Date</th><th>Activity</th><th>Solved</th>
+              <th>Total</th><th>Correct</th><th>%</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="chapterEntriesBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Trend Chart -->
+      <div class="card-modern">
+        <div class="card-title">Last 14 Days Trend</div>
+        <canvas id="studyChart" height="140"></canvas>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+/* JS — reusing your existing logic but with new UI behaviors */
+
+const chapterName = document.getElementById("chapterName");
+const chapterCourse = document.getElementById("chapterCourse");
+const addChapterBtn = document.getElementById("addChapterBtn");
+const chaptersList = document.getElementById("chaptersList");
+
+const chapterPanel = document.getElementById("chapterPanel");
+const panelTitle = document.getElementById("panelTitle");
+const panelCourse = document.getElementById("panelCourse");
+
+const entryDate = document.getElementById("entryDate");
+entryDate.value = new Date().toISOString().slice(0,10);
+
+const activityType = document.getElementById("activityType");
+const solvedMCQ = document.getElementById("solvedMCQ");
+const mcqBlock = document.getElementById("mcqBlock");
+
+const totalMCQ = document.getElementById("totalMCQ");
+const correctMCQ = document.getElementById("correctMCQ");
+const mcqPct = document.getElementById("mcqPct");
+
+const saveEntryBtn = document.getElementById("saveEntryBtn");
+const closePanelBtn = document.getElementById("closePanelBtn");
+const chapterEntriesBody = document.getElementById("chapterEntriesBody");
+
+let selectedChapterId = null;
+
+/* ==== SHOW/HIDE MCQ BLOCK ==== */
+function updateMCQBlock(){
+  if(activityType.value === "Practice MCQs" && solvedMCQ.value === "yes"){
+    mcqBlock.style.display = "block";
+  } else {
+    mcqBlock.style.display = "none";
+  }
+}
+activityType.addEventListener("change", updateMCQBlock);
+solvedMCQ.addEventListener("change", updateMCQBlock);
+
+totalMCQ.addEventListener("input", updatePct);
+correctMCQ.addEventListener("input", updatePct);
+
+function updatePct(){
+  const t = parseInt(totalMCQ.value||0);
+  const c = parseInt(correctMCQ.value||0);
+  if(t === 0){ mcqPct.textContent = "Accuracy: 0%"; return; }
+  mcqPct.textContent = "Accuracy: " + Math.round((c/t)*100) + "%";
+}
+
+/* ==== Add Chapter ==== */
+addChapterBtn.addEventListener("click", ()=>{
+  const name = chapterName.value.trim();
+  if(!name) return alert("Enter chapter name");
+
+  const course = chapterCourse.value.trim();
+  const id = "ch_" + Date.now();
+  const db = loadDB();
+
+  db.chapterMeta = db.chapterMeta || {};
+  db.chapterEntries = db.chapterEntries || {};
+
+  db.chapterMeta[id] = { name, course, createdAt: Date.now() };
+  db.chapterEntries[id] = [];
+
+  saveDB(db);
+  chapterName.value = "";
+  chapterCourse.value = "";
+
+  renderChapters();
+});
+
+/* ==== Render Chapters ==== */
+function renderChapters(){
+  const db = loadDB();
+  chaptersList.innerHTML = "";
+
+  for(const id in db.chapterMeta){
+    const c = db.chapterMeta[id];
+    const card = document.createElement("div");
+    card.className = "card-modern";
+
+    card.innerHTML = `
+      <strong>${c.name}</strong>
+      <div class="small" style="margin-bottom:6px">${c.course || "No course"}</div>
+      <button class="action-btn" onclick="openChapter('${id}')">Open</button>
+      <button class="action-btn" style="background:#ef4444" onclick="delChapter('${id}')">Delete</button>
+    `;
+
+    chaptersList.appendChild(card);
+  }
+}
+
+/* ==== Open Chapter Panel ==== */
+function openChapter(id){
+  selectedChapterId = id;
+  const db = loadDB();
+  const meta = db.chapterMeta[id];
+
+  panelTitle.textContent = meta.name;
+  panelCourse.textContent = meta.course || "";
+
+  chapterPanel.style.display = "block";
+  renderEntries();
+}
+
+/* ==== Close Panel ==== */
+closePanelBtn.addEventListener("click", ()=>{
+  chapterPanel.style.display = "none";
+});
+
+/* ==== Save Entry ==== */
+saveEntryBtn.addEventListener("click", ()=>{
+  if(!selectedChapterId) return alert("Select chapter");
+
+  const db = loadDB();
+
+  const obj = {
+    date: entryDate.value,
+    activity: activityType.value,
+    solved: solvedMCQ.value === "yes",
+    totalMCQ: parseInt(totalMCQ.value||0),
+    correctMCQ: parseInt(correctMCQ.value||0),
+  };
+
+  db.chapterEntries[selectedChapterId].unshift(obj);
+
+  saveDB(db);
+  renderEntries();
+});
+
+/* ==== Render Entries ==== */
+function renderEntries(){
+  const db = loadDB();
+  const list = db.chapterEntries[selectedChapterId];
+
+  chapterEntriesBody.innerHTML = "";
+
+  list.forEach((e, i)=>{
+    const pct = e.totalMCQ ? Math.round((e.correctMCQ/e.totalMCQ)*100) : "-";
+
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td>${e.date}</td>
+      <td>${e.activity}</td>
+      <td>${e.solved ? "Yes" : "No"}</td>
+      <td>${e.totalMCQ || "-"}</td>
+      <td>${e.correctMCQ || "-"}</td>
+      <td>${pct}%</td>
+      <td><button class="action-btn" style="background:#ef4444" onclick="delEntry(${i})">X</button></td>
+    `;
+
+    chapterEntriesBody.appendChild(row);
+  });
+}
+
+/* ==== Delete Entry ==== */
+function delEntry(i){
+  const db = loadDB();
+  db.chapterEntries[selectedChapterId].splice(i,1);
+  saveDB(db);
+  renderEntries();
+}
+
+/* ==== Delete Chapter ==== */
+function delChapter(id){
+  if(!confirm("Delete this chapter?")) return;
+  const db = loadDB();
+  delete db.chapterMeta[id];
+  delete db.chapterEntries[id];
+  saveDB(db);
+  chapterPanel.style.display = "none";
+  renderChapters();
+}
+
+/* ==== Chart Rendering ==== */
+let studyChart;
+function renderChart(){
+  const ctx = document.getElementById("studyChart").getContext("2d");
+
+  if(studyChart) studyChart.destroy();
+
+  studyChart = new Chart(ctx,{
+    type:"line",
+    data:{
+      labels:["Day 1","Day 2","Day 3","Day 4","Day 5","Day 6","Day 7"],
+      datasets:[
+        { label:"Hours", data:[2,3,1,4,2,3,5] },
+      ]
+    }
+  });
+}
+
+/* INIT */
+renderChapters();
+renderChart();
+</script>
+</body>
+</html>

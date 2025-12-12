@@ -1,0 +1,219 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Habit Tracker — Professional Dashboard</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles-habit.css" />
+  <script src="shared.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <div class="h1">Habit Tracker — Dashboard</div>
+        <div class="small">Overview · quick access to modules</div>
+      </div>
+
+      <div class="topbar">
+        <a href="habit.html" class="pill">Habits</a>
+        <a href="study.html" class="pill">Study</a>
+        <a href="syllabus.html" class="pill">Syllabus</a>
+
+        <input id="monthPicker" type="month" class="input" />
+        <select id="viewSelect" class="input"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly" selected>Monthly</option></select>
+
+        <select id="weakThreshold" class="input" title="Weak threshold">
+          <option value="40">40%</option>
+          <option value="50" selected>50%</option>
+          <option value="60">60%</option>
+        </select>
+        <button id="weakBadge" class="badge-alert">0 weak</button>
+      </div>
+
+      <div style="margin-top:12px" class="footer-note">Tip: Click a section to open full module</div>
+    </div>
+
+    <div class="grid-2">
+      <!-- main -->
+      <div>
+        <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+          <div class="card" style="flex:1;min-width:220px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div class="label">Overall Completion</div>
+              <div class="stat"><div class="num" id="overallPct">0%</div><div class="muted small-muted" id="overallText">0 / 0</div></div>
+            </div>
+            <div style="margin-top:10px"><div class="progress"><div id="overallBar" class="pbar" style="width:0%"></div></div></div>
+          </div>
+
+          <div class="card" style="min-width:200px">
+            <div class="label">Study Summary</div>
+            <div style="display:flex;gap:8px;margin-top:10px">
+              <div style="flex:1;text-align:center"><div class="small-muted">Hours</div><div class="num" id="studyHours">0</div></div>
+              <div style="flex:1;text-align:center"><div class="small-muted">MCQ ✓</div><div class="num" id="studyCorrect">0</div></div>
+              <div style="flex:1;text-align:center"><div class="small-muted">MCQ ✗</div><div class="num" id="studyWrong">0</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="label">Per-habit completion (%)</div>
+            <div class="small-muted" id="chartNote1">—</div>
+          </div>
+          <div style="margin-top:12px">
+            <canvas id="barChart" height="140"></canvas>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:12px;margin-top:12px">
+          <div class="card" style="flex:1">
+            <div class="label">Daily total checked (trend)</div>
+            <canvas id="lineChart" height="120"></canvas>
+          </div>
+
+          <div class="card" style="width:300px">
+            <div class="label">Checked vs Unchecked</div>
+            <canvas id="pieChart" height="120"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- sidebar -->
+      <div>
+        <div class="card card-sm">
+          <div class="label">Syllabus Progress</div>
+          <div style="margin-top:10px"><div class="progress"><div id="syllabusBar" class="pbar" style="width:0%"></div></div><div class="small-muted" id="syllabusText">0/0</div></div>
+        </div>
+
+        <div class="card card-sm" style="margin-top:12px">
+          <div class="label">Quick Actions</div>
+          <div style="margin-top:10px" class="actions">
+            <a href="habit.html" class="pill">Open Habits</a>
+            <a href="study.html" class="pill">Open Study</a>
+            <a href="syllabus.html" class="pill">Open Syllabus</a>
+          </div>
+        </div>
+
+        <div class="card card-sm" style="margin-top:12px">
+          <div class="label">Notes</div>
+          <div class="small-muted" style="margin-top:6px">Data is local in your browser. Use Study to manage chapter MCQs.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* Dashboard logic — uses shared.js helpers */
+const monthPickerEl = document.getElementById('monthPicker');
+const viewSelect = document.getElementById('viewSelect');
+const weakThresholdEl = document.getElementById('weakThreshold');
+const weakBadgeBtn = document.getElementById('weakBadge');
+
+const overallPct = document.getElementById('overallPct');
+const overallBar = document.getElementById('overallBar');
+const overallText = document.getElementById('overallText');
+const studyHoursEl = document.getElementById('studyHours');
+const studyCorrectEl = document.getElementById('studyCorrect');
+const studyWrongEl = document.getElementById('studyWrong');
+const syllabusBar = document.getElementById('syllabusBar');
+const syllabusText = document.getElementById('syllabusText');
+
+const now = new Date();
+monthPickerEl.value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+
+const barCtx = document.getElementById('barChart').getContext('2d');
+const lineCtx = document.getElementById('lineChart').getContext('2d');
+const pieCtx = document.getElementById('pieChart').getContext('2d');
+
+let barChart = new Chart(barCtx, {type:'bar', data:{labels:[], datasets:[{label:'%', data:[]}]}, options:{scales:{y:{beginAtZero:true, max:100}}}});
+let lineChart = new Chart(lineCtx, {type:'line', data:{labels:[], datasets:[{label:'Total checked', data:[]}]}});
+let pieChart = new Chart(pieCtx, {type:'pie', data:{labels:['Checked','Unchecked'], datasets:[{data:[0,0]}]}});
+
+function renderDashboard(){
+  const key = monthPickerEl.value;
+  ensureMonth(key);
+  const state = loadDB().months[key];
+
+  // overall
+  let totalChecked = 0;
+  state.habits.forEach(h => totalChecked += (h.checked||[]).slice(0,state.days).filter(Boolean).length);
+  const totalSlots = state.habits.length * state.days;
+  const pct = totalSlots ? Math.round((totalChecked/totalSlots)*100) : 0;
+  overallPct.textContent = pct + '%';
+  overallBar.style.width = pct + '%';
+  overallText.textContent = `${totalChecked} / ${totalSlots}`;
+
+  // per-habit bar
+  const labels = state.habits.map(h => h.name.length>16? h.name.slice(0,13)+'...':h.name);
+  const data = state.habits.map(h => {
+    const c = (h.checked||[]).slice(0,state.days).filter(Boolean).length;
+    return state.days? Math.round((c/state.days)*100) : 0;
+  });
+  barChart.data.labels = labels; barChart.data.datasets[0].data = data; barChart.update();
+  document.getElementById('chartNote1').textContent = `${state.habits.length} habits`;
+
+  // line
+  const daily = Array(state.days).fill(0);
+  state.habits.forEach(h => { for(let d=0; d<state.days; d++) if(h.checked[d]) daily[d]++; });
+  lineChart.data.labels = daily.map((_,i)=>i+1); lineChart.data.datasets[0].data = daily; lineChart.update();
+
+  // pie
+  pieChart.data.datasets[0].data = [totalChecked, Math.max(0,totalSlots - totalChecked)]; pieChart.update();
+
+  // study totals
+  const totals = computeStudyTotals(viewSelect.value, key);
+  studyHoursEl.textContent = totals.hours; studyCorrectEl.textContent = totals.correct; studyWrongEl.textContent = totals.wrong;
+
+  // syllabus
+  const db = loadDB(); let totalL=0, done=0;
+  Object.values(db.syllabus || {}).forEach(c => { totalL += c.totalLectures; done += (c.completed||[]).filter(Boolean).length; });
+  const spct = totalL? Math.round((done/totalL)*100):0;
+  syllabusBar.style.width = spct + '%'; syllabusText.textContent = `${done} / ${totalL}`;
+
+  updateWeakBadge();
+}
+
+function updateWeakBadge(){
+  const db = loadDB();
+  const threshold = parseInt(weakThresholdEl.value,10) || 50;
+  const meta = db.chapterMeta || {};
+  const entries = db.chapterEntries || {};
+  const weakList = [];
+
+  Object.keys(meta).forEach(id => {
+    const list = entries[id] || [];
+    let tot = 0, corr = 0;
+    list.forEach(e => {
+      if(e && e.totalMCQ && e.correctMCQ){
+        tot += Number(e.totalMCQ) || 0;
+        corr += Number(e.correctMCQ) || 0;
+      }
+    });
+    if(tot > 0){
+      const pct = Math.round((corr / tot) * 100);
+      if(pct < threshold) weakList.push({ id, name: meta[id].name, pct });
+    }
+  });
+
+  weakList.sort((a,b)=> a.pct - b.pct);
+  const count = weakList.length;
+  weakBadgeBtn.textContent = count === 0 ? 'No weak' : `${count} weak`;
+  weakBadgeBtn._weakList = weakList;
+  weakBadgeBtn.title = count ? weakList.slice(0,6).map(w => `${w.name} (${w.pct}%)`).join('\n') : `No weak chapters below ${threshold}%`;
+  if(count) weakBadgeBtn.style.background = 'linear-gradient(90deg,#ffe7e7,#ffd6d6)';
+  else weakBadgeBtn.style.background = '';
+}
+weakBadgeBtn.addEventListener('click', ()=> { const list = weakBadgeBtn._weakList || []; if(!list.length){ alert('No weak chapters'); return; } window.location.href = 'study.html'; });
+
+monthPickerEl.addEventListener('change', renderDashboard);
+viewSelect.addEventListener('change', renderDashboard);
+weakThresholdEl.addEventListener('change', renderDashboard);
+
+/* initial render */
+renderDashboard();
+</script>
+</body>
+</html>
